@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SBL 觀賽時數試算</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Bebas+Neue&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --bg-card: #ffffff;
+    --bg-alt: #f0ede8;
+    --bg-row-hover: #fdf9f4;
+    --accent-red: #d63b2f;
+    --accent-orange: #e8621a;
+    --accent-navy: #1a2744;
+    --accent-blue: #2563eb;
+    --accent-teal: #0f766e;
+    --accent-gold: #b45309;
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+    --border: #e2ddd7;
+    --border-strong: #c9c3bb;
+    --shadow: 0 1px 4px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Top stripe ── */
+  .top-stripe {
+    background: var(--accent-navy);
+    height: 5px;
+    width: 100%;
+  }
+
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 2rem;
+    padding: 3rem 0 2rem;
+    border-bottom: 2px solid var(--accent-navy);
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-left {}
+
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent-red);
+    margin-bottom: 0.6rem;
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--accent-navy);
+    line-height: 0.95;
+  }
+
+  .hero h1 span {
+    color: var(--accent-red);
+  }
+
+  .hero-sub {
+    margin-top: 0.8rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    max-width: 480px;
+  }
+
+  .hero-right {
+    text-align: right;
+    padding-bottom: 0.4rem;
+  }
+
+  .hero-season {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: var(--border-strong);
+    letter-spacing: 0.1em;
+    line-height: 1;
+  }
+
+  .hero-season-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── Stat Cards ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border-strong);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 3rem;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    padding: 1.5rem 1.25rem;
+    text-align: center;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .stat-card:hover { background: var(--bg-row-hover); }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--text-muted);
+    margin-bottom: 0.6rem;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.8rem;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .stat-card:nth-child(1) .stat-value { color: var(--accent-teal); }
+  .stat-card:nth-child(2) .stat-value { color: var(--accent-red); }
+  .stat-card:nth-child(3) .stat-value { color: var(--accent-blue); }
+  .stat-card:nth-child(4) .stat-value { color: var(--accent-gold); }
+
+  .stat-card:nth-child(1) { border-top: 3px solid var(--accent-teal); }
+  .stat-card:nth-child(2) { border-top: 3px solid var(--accent-red); }
+  .stat-card:nth-child(3) { border-top: 3px solid var(--accent-blue); }
+  .stat-card:nth-child(4) { border-top: 3px solid var(--accent-gold); }
+
+  .stat-unit {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-top: 0.3rem;
+  }
+
+  /* ── Section ── */
+  .section {
+    margin-top: 2.5rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-number {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.08em;
+    color: var(--accent-navy);
+  }
+
+  /* ── Schedule Grid ── */
+  .schedule-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+  }
+
+  .day-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.9rem 0.5rem;
+    text-align: center;
+    transition: all 0.2s;
+    box-shadow: var(--shadow);
+  }
+
+  .day-card:hover {
+    border-color: var(--accent-navy);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  .day-card.weekday {
+    background: var(--accent-navy);
+    border-color: var(--accent-navy);
+  }
+
+  .day-card.weekday .day-num { color: #fff; }
+  .day-card.weekday .day-label { color: rgba(255,255,255,0.6); }
+  .day-card.weekday .day-note { color: rgba(255,255,255,0.4); }
+  .day-card.weekday .day-tag {
+    background: var(--accent-red);
+    color: #fff;
+  }
+
+  .day-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--accent-navy);
+    line-height: 1;
+  }
+
+  .day-label {
+    font-size: 0.65rem;
+    color: var(--text-secondary);
+    margin-top: 0.3rem;
+    line-height: 1.3;
+  }
+
+  .day-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    font-weight: 500;
+    padding: 0.15rem 0.45rem;
+    border-radius: 3px;
+    margin-top: 0.5rem;
+    background: var(--bg-alt);
+    color: var(--text-secondary);
+    letter-spacing: 0.1em;
+  }
+
+  .day-note {
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+    line-height: 1.2;
+  }
+
+  /* ── Codes Grid ── */
+  .codes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px;
+  }
+
+  .code-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.8rem 1rem;
+    transition: all 0.2s;
+    box-shadow: var(--shadow);
+  }
+
+  .code-item:hover {
+    border-color: var(--accent-navy);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+  }
+
+  .code-letter {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    flex-shrink: 0;
+    letter-spacing: 0.05em;
+  }
+
+  .code-letter.semi {
+    background: rgba(15, 118, 110, 0.1);
+    color: var(--accent-teal);
+    border: 1px solid rgba(15, 118, 110, 0.2);
+  }
+
+  .code-letter.final {
+    background: rgba(214, 59, 47, 0.08);
+    color: var(--accent-red);
+    border: 1px solid rgba(214, 59, 47, 0.2);
+  }
+
+  .code-desc {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+  }
+
+  .code-days {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+  }
+
+  /* ── Rules ── */
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px;
+  }
+
+  .rule-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+    box-shadow: var(--shadow);
+  }
+
+  .rule-item:nth-child(1) { border-left-color: var(--accent-red); }
+  .rule-item:nth-child(2) { border-left-color: var(--accent-teal); }
+  .rule-item:nth-child(3) { border-left-color: var(--accent-orange); }
+  .rule-item:nth-child(4) { border-left-color: var(--text-muted); }
+
+  .rule-hours {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    min-width: 52px;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  .rule-item:nth-child(1) .rule-hours { color: var(--accent-red); }
+  .rule-item:nth-child(2) .rule-hours { color: var(--accent-teal); }
+  .rule-item:nth-child(3) .rule-hours { color: var(--accent-orange); }
+  .rule-item:nth-child(4) .rule-hours { color: var(--text-muted); }
+
+  .rule-text {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  /* ── Main Table ── */
+  .table-wrapper {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow);
+    background: var(--bg-card);
+  }
+
+  table.main {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    min-width: 750px;
+  }
+
+  table.main thead th {
+    background: var(--accent-navy);
+    color: rgba(255,255,255,0.7);
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 0.9rem 0.6rem;
+    text-align: center;
+    border-bottom: none;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  table.main thead th.weekday-col {
+    background: var(--accent-red);
+    color: rgba(255,255,255,0.9);
+  }
+
+  table.main thead th.total-col {
+    background: #0f172a;
+    color: #fbbf24;
+  }
+
+  table.main tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+
+  table.main tbody tr:hover {
+    background: #fef9f0;
+  }
+
+  table.main td {
+    padding: 0.6rem 0.6rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.main td.rank {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+  }
+
+  table.main td.combo {
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    color: var(--accent-navy);
+  }
+
+  table.main td.hours-cell {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+  }
+
+  table.main td.hours-cell.val-8 {
+    color: var(--accent-red);
+    background: rgba(214, 59, 47, 0.05);
+    font-weight: 500;
+  }
+
+  table.main td.hours-cell.val-3 {
+    color: var(--accent-teal);
+  }
+
+  table.main td.hours-cell.val-0 {
+    color: var(--text-muted);
+  }
+
+  table.main td.total {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.04em;
+    position: relative;
+    min-width: 80px;
+  }
+
+  .bar-bg {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 55%;
+    border-radius: 0 3px 3px 0;
+    opacity: 0.15;
+    z-index: 0;
+  }
+
+  .total-text {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.5rem 0;
+    border-top: 2px solid var(--accent-navy);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .footer-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    color: var(--accent-navy);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .hero { grid-template-columns: 1fr; }
+    .hero-right { display: none; }
+    .schedule-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 0 1rem 3rem; }
+    .schedule-grid { grid-template-columns: repeat(2, 1fr); }
+    .codes-grid { grid-template-columns: 1fr; }
+    .rules-grid { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 2.8rem; }
+    .stats-row { grid-template-columns: 1fr 1fr; gap: 1px; }
+    .stat-value { font-size: 2rem; }
+  }
+
+  /* ── Fade-in ── */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: fadeUp 0.45s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section:nth-child(1) { animation-delay: 0.05s; }
+  .section:nth-child(2) { animation-delay: 0.1s; }
+  .section:nth-child(3) { animation-delay: 0.15s; }
+  .section:nth-child(4) { animation-delay: 0.2s; }
+  .section:nth-child(5) { animation-delay: 0.25s; }
+  .section:nth-child(6) { animation-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<div class="top-stripe"></div>
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero section">
+    <div class="hero-left">
+      <div class="hero-eyebrow">2025 · SBL 季後賽 · 觀賽時數試算</div>
+      <h1>SBL<br><span>觀賽</span><br>時數</h1>
+      <p class="hero-sub">男女籃各支持一隊，每場必看直到淘汰<br>準決賽 3 戰 2 勝 ＋ 決賽 5 戰 3 勝 ＝ 最多 8 個比賽日</p>
+    </div>
+    <div class="hero-right">
+      <div class="hero-season">2025</div>
+      <div class="hero-season-label">PLAYOFFS</div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row section">
+    <div class="stat-card">
+      <div class="stat-label">最少時數</div>
+      <div class="stat-value">11.5</div>
+      <div class="stat-unit">小時（A＋A）</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">最多時數</div>
+      <div class="stat-value">55.0</div>
+      <div class="stat-unit">小時（H＋H）</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">時數級距</div>
+      <div class="stat-value">20</div>
+      <div class="stat-unit">種不重複數值</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">情境組合</div>
+      <div class="stat-value">36</div>
+      <div class="stat-unit">種（去重後）</div>
+    </div>
+  </div>
+
+  <!-- Schedule -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">01</div>
+      <div class="section-title">賽程日程表</div>
+    </div>
+    <div class="schedule-grid" id="scheduleGrid"></div>
+  </div>
+
+  <!-- Rules -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">02</div>
+      <div class="section-title">計算規則</div>
+    </div>
+    <div class="rules-grid">
+      <div class="rule-item">
+        <div class="rule-hours">8.0h</div>
+        <div class="rule-text">假日＋兩隊皆有賽<br><small style="color:var(--text-muted)">看 2 場（男女各一）</small></div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-hours">3.5h</div>
+        <div class="rule-text">假日＋僅一隊有賽<br><small style="color:var(--text-muted)">看 1 場</small></div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-hours">3.5h</div>
+        <div class="rule-text">平日＋不論幾隊有賽<br><small style="color:var(--text-muted)">最多看 1 場</small></div>
+      </div>
+      <div class="rule-item">
+        <div class="rule-hours">—</div>
+        <div class="rule-text">兩隊皆無賽<br><small style="color:var(--text-muted)">不用到場</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenario Codes -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">03</div>
+      <div class="section-title">情境代碼</div>
+    </div>
+    <div class="codes-grid" id="codesGrid"></div>
+  </div>
+
+  <!-- Main Table -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">04</div>
+      <div class="section-title">全情境觀賽時數表（由少至多）</div>
+    </div>
+    <div class="table-wrapper">
+      <table class="main">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>組合</th>
+            <th class="weekday-col">D1 平</th>
+            <th>D2 假</th>
+            <th>D3 假</th>
+            <th class="weekday-col">D4 平</th>
+            <th>D5 假</th>
+            <th>D6 假</th>
+            <th>D7 假</th>
+            <th>D8 假</th>
+            <th class="total-col">合計</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-brand">SBL 觀賽時數試算</div>
+    <div>單場 3.5h ・ 雙場同日 8.0h ・ 平日限看 1 場 ・ Day 1 &amp; Day 4 為平日</div>
+  </div>
+
+</div>
+
+<script>
+// ── Data ──
+const SCHEDULE = [
+  { day: 1, event: '準決賽 G1', weekday: true,  note: '固定舉辦' },
+  { day: 2, event: '準決賽 G2', weekday: false, note: '固定舉辦' },
+  { day: 3, event: '準決賽 G3', weekday: false, note: '1:1 時舉行' },
+  { day: 4, event: '決賽 G1',   weekday: true,  note: '晉級才有' },
+  { day: 5, event: '決賽 G2',   weekday: false, note: '晉級才有' },
+  { day: 6, event: '決賽 G3',   weekday: false, note: '晉級才有' },
+  { day: 7, event: '決賽 G4',   weekday: false, note: '未結束時' },
+  { day: 8, event: '決賽 G5',   weekday: false, note: '2:2 時' },
+];
+
+const SCENARIOS = {
+  A: { desc: '準決賽 2 場出局', days: [1,2], games: 2, type: 'semi' },
+  B: { desc: '準決賽 3 場出局', days: [1,2,3], games: 3, type: 'semi' },
+  C: { desc: '準決賽 2 場晉決＋決賽 3 場', days: [1,2,4,5,6], games: 5, type: 'final' },
+  D: { desc: '準決賽 2 場晉決＋決賽 4 場', days: [1,2,4,5,6,7], games: 6, type: 'final' },
+  E: { desc: '準決賽 2 場晉決＋決賽 5 場', days: [1,2,4,5,6,7,8], games: 7, type: 'final' },
+  F: { desc: '準決賽 3 場晉決＋決賽 3 場', days: [1,2,3,4,5,6], games: 6, type: 'final' },
+  G: { desc: '準決賽 3 場晉決＋決賽 4 場', days: [1,2,3,4,5,6,7], games: 7, type: 'final' },
+  H: { desc: '準決賽 3 場晉決＋決賽 5 場', days: [1,2,3,4,5,6,7,8], games: 8, type: 'final' },
+};
+
+const WEEKDAYS = new Set([1, 4]);
+
+function calcHours(mDays, fDays) {
+  const mSet = new Set(mDays);
+  const fSet = new Set(fDays);
+  const dayHours = [];
+  let total = 0;
+  for (let d = 1; d <= 8; d++) {
+    const mp = mSet.has(d);
+    const fp = fSet.has(d);
+    const games = (mp ? 1 : 0) + (fp ? 1 : 0);
+    let hrs = 0;
+    if (games === 0) hrs = 0;
+    else if (games === 1) hrs = 3.5;
+    else if (WEEKDAYS.has(d)) hrs = 3.5;
+    else hrs = 8.0;
+    dayHours.push(hrs);
+    total += hrs;
+  }
+  return { dayHours, total };
+}
+
+// Generate 36 de-duplicated combos
+const labels = Object.keys(SCENARIOS).sort();
+const combos = [];
+for (let i = 0; i < labels.length; i++) {
+  for (let j = i; j < labels.length; j++) {
+    const m = labels[i], f = labels[j];
+    const result = calcHours(SCENARIOS[m].days, SCENARIOS[f].days);
+    combos.push({ m, f, ...result });
+  }
+}
+combos.sort((a, b) => a.total - b.total || a.m.localeCompare(b.m));
+
+const MIN_TOTAL = combos[0].total;
+const MAX_TOTAL = combos[combos.length - 1].total;
+
+// ── Render Schedule ──
+const scheduleGrid = document.getElementById('scheduleGrid');
+SCHEDULE.forEach(s => {
+  const card = document.createElement('div');
+  card.className = 'day-card' + (s.weekday ? ' weekday' : '');
+  card.innerHTML = `
+    <div class="day-num">${s.day}</div>
+    <div class="day-label">${s.event}</div>
+    <div class="day-tag">${s.weekday ? '平日' : '假日'}</div>
+    <div class="day-note">${s.note}</div>
+  `;
+  scheduleGrid.appendChild(card);
+});
+
+// ── Render Codes ──
+const codesGrid = document.getElementById('codesGrid');
+Object.entries(SCENARIOS).forEach(([code, info]) => {
+  const item = document.createElement('div');
+  item.className = 'code-item';
+  item.innerHTML = `
+    <div class="code-letter ${info.type}">${code}</div>
+    <div>
+      <div class="code-desc">${info.desc}</div>
+      <div class="code-days">${info.games} 場 ・ Day ${info.days.join(', ')}</div>
+    </div>
+  `;
+  codesGrid.appendChild(item);
+});
+
+// ── Render Table ──
+const tbody = document.getElementById('tableBody');
+combos.forEach((c, idx) => {
+  const tr = document.createElement('tr');
+  const pct = ((c.total - MIN_TOTAL) / (MAX_TOTAL - MIN_TOTAL)) * 100;
+
+  // Color: green → orange → red
+  let barColor;
+  if (pct < 30) {
+    // green zone: hue 130 → 80
+    const h = 130 - pct * 1.67;
+    barColor = `hsl(${h}, 60%, 36%)`;
+  } else if (pct < 65) {
+    // orange zone: hue 45 → 22
+    const h = 45 - ((pct - 30) / 35) * 23;
+    barColor = `hsl(${h}, 85%, 42%)`;
+  } else {
+    // red zone: hue 15 → 0
+    const h = 15 - ((pct - 65) / 35) * 15;
+    barColor = `hsl(${h}, 80%, 38%)`;
+  }
+
+  let cells = `<td class="rank">${idx + 1}</td>`;
+  cells += `<td class="combo">${c.m}＋${c.f}</td>`;
+
+  c.dayHours.forEach((h, di) => {
+    let cls = 'hours-cell';
+    let val = '';
+    if (h === 0) { cls += ' val-0'; val = '—'; }
+    else if (h === 8) { cls += ' val-8'; val = '8.0'; }
+    else { cls += ' val-3'; val = '3.5'; }
+    if (WEEKDAYS.has(di + 1)) cls += ' weekday-bg';
+    cells += `<td class="${cls}">${val}</td>`;
+  });
+
+  cells += `<td class="total" style="color:${barColor}">
+    <div class="bar-bg" style="width:${Math.max(pct, 4)}%;background:${barColor}"></div>
+    <span class="total-text">${c.total.toFixed(1)}</span>
+  </td>`;
+
+  tr.innerHTML = cells;
+  tbody.appendChild(tr);
+});
+</script>
+
+</body>
+</html>
